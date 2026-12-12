@@ -1,0 +1,30 @@
+{
+  "name": "workiq-mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local read-only MCP server that asks Microsoft 365 Copilot through Work IQ",
+  "type": "module",
+  "bin": {
+    "workiq-mcp-server": "src/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test",
+    "smoke": "node scripts/smoke.js"
+  },
+  "dependencies": {
+    "@microsoft/workiq": "1.0.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thomasbrueggemann/workiq-mcp-server.git"
+  },
+  "files": [
+    "src"
+  ]
+}
