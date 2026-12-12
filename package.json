@@ -26,5 +26,6 @@
   },
   "files": [
     "src"
-  ]
+  ],
+  "license": "MIT"
 }

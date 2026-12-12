@@ -106,3 +106,8 @@ then run both.
   prompt injection. The tool description tells the agent to treat them as data,
   which lowers the risk and does not remove it.
 - The server speaks stdio only. It opens no network port.
+
+## License
+
+[MIT](LICENSE). This covers the code in this repository only. The Work IQ CLI it
+installs is Microsoft's and has its own license terms.
