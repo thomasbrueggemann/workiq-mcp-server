@@ -1,15 +1,16 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 
+export const VERSION = '0.2.0';
+
 /**
- * The MCP server our coding sessions talk to. It exposes exactly two read-only
- * tools and forwards them to `upstream`, so nothing else that Work IQ offers
- * (now or in a later release) becomes reachable by accident.
+ * The MCP server our coding sessions talk to. It exposes one read-only tool, so
+ * nothing else that a backend offers becomes reachable by accident.
  *
- * @param {{ callTool(name: string, args: object, signal?: AbortSignal): Promise<any> }} upstream
+ * @param {(args: object, signal?: AbortSignal) => Promise<{text: string, conversationId?: string, note?: string}>} ask
  */
-export function createServer(upstream) {
-  const server = new McpServer({ name: 'workiq-local', version: '0.1.0' });
+export function createServer(ask) {
+  const server = new McpServer({ name: 'workiq-local', version: VERSION });
 
   server.registerTool(
     'ask',
@@ -22,34 +23,17 @@ export function createServer(upstream) {
         question: z.string().min(1).describe('The question to ask'),
         conversationId: z.string().optional().describe('Continue an earlier conversation'),
         fileUrls: z.array(z.string()).optional().describe('OneDrive or SharePoint file URLs to use as context'),
-        agentId: z.string().optional().describe('Target a specific agent from list_agents'),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    async (args, { signal }) => forward(upstream, 'ask', args, signal),
-  );
-
-  server.registerTool(
-    'list_agents',
-    {
-      description: 'List the Microsoft 365 Copilot agents that can be passed to ask as agentId.',
-      annotations: { readOnlyHint: true },
+    async (args, { signal }) => {
+      const { text, conversationId, note } = await ask(args, signal);
+      // Everything goes into content: some clients drop content when
+      // structuredContent is present, others the reverse.
+      const parts = [text, conversationId && `conversationId: ${conversationId}`, note];
+      return { content: parts.filter(Boolean).map((part) => ({ type: 'text', text: part })) };
     },
-    async ({ signal }) => forward(upstream, 'list_agents', {}, signal),
   );
 
   return server;
-}
-
-async function forward(upstream, name, args, signal) {
-  const result = await upstream.callTool(name, args, signal);
-
-  // Some clients show only structuredContent when it is present, others only
-  // content. Put everything into content so the answer and the id both arrive.
-  const content = [...(result.content ?? [])];
-  const conversationId = result.structuredContent?.conversationId;
-  if (conversationId) {
-    content.push({ type: 'text', text: `conversationId: ${conversationId}` });
-  }
-  return { content, isError: result.isError ?? false };
 }
